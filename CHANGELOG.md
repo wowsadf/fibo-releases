@@ -1,22 +1,22 @@
-# 바뀐 것
+# Changelog
 
 ## 0.2.3
 
-- 소스를 공개했습니다 (MIT).
-- 한국·일본 주식: 분봉·시간봉에서 찍은 오래된 점을 TradingView가 봉을 자르는 규칙(한국의 장 끝 단일가, 일본의 점심시간, 장 시간이 바뀐 날)대로 세어 그립니다. 확신할 수 없으면 전처럼 보관합니다.
-- 한국 일봉에서 거래량만 터무니없이 적게 들어온 날을 거래소 값으로 바로잡습니다.
-- 피셔 변환 지표가 양 끝에서 널리 쓰이는 정의와 다르던 것을 고쳤습니다.
+- Fibo is now open source under the MIT license.
+- Korean and Japanese stocks: old points drawn on minute and hourly charts are now placed using TradingView's own bar boundaries, including Korea's closing auction, Japan's lunch break and past changes in trading hours. Points that can't be confirmed are still kept rather than guessed.
+- Fixed Korean daily bars that arrived with a tiny fraction of the real volume.
+- Fixed the Fisher Transform, which differed from the standard definition near its extremes.
 
 ## 0.2.2
 
-- 주식분할이 있었던 종목의 그림이 두 번 나눠지거나 어긋나던 것을 고치고, 두 달보다 오래전의 분봉 점도 그립니다.
-- 분할이 나면 가격 알림도 함께 옮깁니다.
-- 켜져 있는 동안에도 새 버전을 받아, 창을 닫아 두면 저절로 바꿉니다.
+- Fixed drawings that were shifted or divided twice after a stock split, and enabled minute-chart points older than two months.
+- Price alerts now follow stock splits.
+- Updates are downloaded while Fibo is running and applied once its window is closed.
 
 ## 0.2.1
 
-- 컴퓨터가 잠드는 순간의 1분 동안 지나간 알림을 놓치던 것을 고쳤습니다.
+- Fixed alerts that could be missed in the minute your computer went to sleep.
 
 ## 0.2.0
 
-- 서명한 업데이트, Windows와 Mac에서 두 번 눌러 켜기, 2024년 2월 이전의 미국 시간봉.
+- Signed updates, double-click launchers for Windows and macOS, and US hourly history before February 2024.

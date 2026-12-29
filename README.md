@@ -1,52 +1,63 @@
-<p align="center"><img src="web/public/icon.svg" width="72" alt=""></p>
-<h1 align="center">Fibo</h1>
-<p align="center">
-  내 컴퓨터에서 도는 무료 차트. 추세선과 피보나치 채널을 정확하게 그리고, TradingView에서 그린 그림을 그대로 가져옵니다.<br>
-  <a href="README.en.md">English</a> · <a href="docs/guide.md">사용 설명서</a> · <a href="https://github.com/wowsadf/fibo-releases/releases/latest">내려받기</a>
-</p>
-<p align="center">
-  <a href="https://github.com/wowsadf/fibo-releases/actions/workflows/ci.yml"><img src="https://github.com/wowsadf/fibo-releases/actions/workflows/ci.yml/badge.svg" alt="시험"></a>
-  <a href="https://github.com/wowsadf/fibo-releases/releases/latest"><img src="https://img.shields.io/github/v/release/wowsadf/fibo-releases?label=%EB%A6%B4%EB%A6%AC%EC%A6%88" alt="릴리즈"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
-</p>
+<div align="center">
 
-![Fibo의 차트 화면](docs/images/chart-light.png)
+<img src="web/public/icon.svg" width="88" alt="Fibo logo">
 
-## 왜 만들었나
+# Fibo
 
-- **그림이 어긋나지 않습니다.** 점은 화면 위치가 아니라 봉의 번호로 셉니다. 봉 간격을 바꾸거나, 주식이 분할되거나, 과거 자료가 늘어나도 제자리에 있습니다.
-- **모르는 것은 그리지 않습니다.** 과거 봉이 모자라 자리를 정할 수 없는 그림은 틀리게 그리는 대신 보관하고 이유를 알려 줍니다. 시세가 늦으면 몇 분 늦는지 보여 줍니다.
-- **내 것은 내 컴퓨터에만 있습니다.** 가입, 계정, 서버, 광고, 추적이 없습니다. 돈이 드는 기능도 없습니다.
+**Charts that keep your lines exactly where you drew them.**
 
-## 할 수 있는 일
+A free, local-first charting app for people who live in trend lines and Fibonacci channels.<br>
+Paste your drawings straight from TradingView. No account, no cloud, no subscription.
 
-| | |
-|---|---|
-| **시장** | 미국·한국·일본 등 해외 거래소 40곳의 주식, 코인 거래소 13곳, 지수, 환율, 원자재, 선물, 금리, 경제지표. [전체 목록과 한계](docs/markets.md) |
-| **그리기** | 추세선, 피보나치 채널·되돌림, 평행 채널, 도형, 글. 휴대폰에서는 확대경을 보며 찍습니다 |
-| **가져오기** | TradingView에서 `Ctrl+C`, Fibo에서 `Ctrl+V`. 같은 그림을 두 번 넣어도 하나만 남습니다. [규칙](docs/tradingview-import.md) |
-| **지표** | 독립 구현(TA-Lib 등)과 값을 맞춘 지표들, 더 긴 봉의 지표 겹치기, 지표로 알림 만들기 |
-| **알림** | 가격, 그림, 지표. 컴퓨터가 꺼져 있을 때는 내 구글 계정의 무료 스크립트가 대신 지켜봅니다 |
-| **비율** | `AAPL/QQQ`, `금/은`, 김치 프리미엄처럼 두 종목을 엮은 차트 |
-| **연구** | 과거로 돌아가 다시 보기, Pine과 비슷한 문법의 조건식과 백테스트, 종목 거르기 |
-| **휴대폰** | 같은 와이파이나 Tailscale로 접속. 그림이 실시간으로 이어집니다 |
+[![CI](https://github.com/wowsadf/fibo-releases/actions/workflows/ci.yml/badge.svg)](https://github.com/wowsadf/fibo-releases/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wowsadf/fibo-releases)](https://github.com/wowsadf/fibo-releases/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node.js 24+](https://img.shields.io/badge/node-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 
-| 어두운 화면 | 휴대폰 |
-|---|---|
-| ![어두운 화면](docs/images/chart-dark.png) | ![휴대폰 화면](docs/images/phone.png) |
+[**Download**](https://github.com/wowsadf/fibo-releases/releases/latest) · [Quick start](#quick-start) · [How it stays accurate](#how-it-stays-accurate) · [한국어](README.ko.md)
 
-그림 속의 선은 보기로 그린 것이며 투자 의견이 아닙니다.
+<br>
 
-## 켜기
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/chart-dark.png">
+  <img src="docs/images/chart-light.png" alt="A weekly chart with a Fibonacci channel in Fibo">
+</picture>
 
-[Node.js](https://nodejs.org/ko/download) 24 이상이 필요합니다.
+</div>
 
-1. [최신 릴리즈](https://github.com/wowsadf/fibo-releases/releases/latest)에서 **Fibo.zip**을 받아 풉니다.
-2. Windows는 `Fibo.cmd`, Mac은 `Fibo.command`를 두 번 누릅니다.
+## Why Fibo
 
-새 버전은 저절로 받아 바뀝니다. 서명이 맞지 않는 파일은 받지 않고, 새 버전이 켜지지 않으면 이전 버전으로 돌아옵니다. 자세한 것은 [사용 설명서](docs/guide.md)에 있습니다.
+- **Points are counted in bars, not pixels.** Switch intervals, load more history, or go through a stock split, and every line is still on the same candle.
+- **It would rather say "I don't know".** If there isn't enough history to place an imported point, Fibo keeps the drawing and tells you what is missing instead of putting it in the wrong place. Late quotes say how late they are.
+- **It is yours.** Drawings, alerts and settings live in a SQLite file on your computer. Nothing to sign up for, nothing tracked, nothing to pay.
 
-소스로 켜려면:
+## Features
+
+- **TradingView import.** `Ctrl+C` there, `Ctrl+V` here. Colors, levels and extensions come along, and pasting twice never duplicates.
+- **48 drawing tools.** Trend lines, Fibonacci channels and retracements, parallel channels, patterns, positions, text. Undo everything.
+- **65 indicators**, including higher-timeframe overlays.
+- **Alerts** on prices, drawings and indicators. A free Google Apps Script can keep watch while your computer is off.
+- **Markets.** US, Korea, Japan and other stock exchanges, 13 crypto exchanges, indices, FX, commodities, futures, rates and economic data.
+- **Ratio charts.** Type `AAPL/QQQ` or `gold/silver` and draw on the result like any other symbol.
+- **Research tools.** Bar replay, a screener, and a Pine-like script language with backtesting.
+- **Your phone too.** Open the same charts over your own Wi-Fi or Tailscale, with a magnifier for precise touch drawing.
+
+<p align="center"><img src="docs/images/phone.png" width="280" alt="Fibo on a phone"></p>
+
+> [!NOTE]
+> The app itself is in Korean for now. The lines in these screenshots are examples, not investment opinions.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org/) 24 or later.
+
+1. Download **Fibo.zip** from the [latest release](https://github.com/wowsadf/fibo-releases/releases/latest) and unzip it somewhere permanent.
+2. Double-click `Fibo.cmd` on Windows or `Fibo.command` on macOS.
+
+Fibo updates itself from then on. Every update is signature-checked, and if a new version fails to start, the previous one comes back.
+
+<details>
+<summary><b>Run from source</b> (Windows, macOS, Linux)</summary>
 
 ```sh
 git clone https://github.com/wowsadf/fibo-releases.git fibo
@@ -55,30 +66,54 @@ npm ci
 npm start
 ```
 
-## 고치기
+Then open <http://localhost:8790>.
+</details>
 
-```sh
-npm run server      # 서버 (http://localhost:8790)
-npm run dev         # 화면 개발 (http://localhost:5190, 서버가 켜져 있어야 합니다)
-npm run typecheck
-npm test
+## How it stays accurate
+
+Calculations are tested against something other than Fibo's own code.
+
+| What | Checked against | Result |
+|---|---|---|
+| 52 indicator series | TA-Lib and pandas-ta-classic | within 1e-6 |
+| Backtest trades | backtesting.py | same trades |
+| US market calendar | actual trading days since 1981 | no missing or extra days |
+| US 1-hour bars (AAPL, MNST) | bars counted from real 1-minute data | 18,949 bars, none missing |
+| Import geometry | positions recorded by TradingView at copy time | 22 points, off by 2e-16 of the screen |
+| Rendering | 1,567 bars, 100 drawings, 5 indicators on a 2022 laptop | 144 fps |
+
+The import rules, including what is *not* proven, are written up in [docs/tradingview-import.md](docs/tradingview-import.md) (Korean).
+
+## Under the hood
+
+```text
+web/      Preact UI and a canvas chart engine written from scratch
+shared/   time axis, market calendars, drawings, indicators, clipboard parser
+server/   market data, storage, alerts and signed updates; Node.js runs the TypeScript directly
+cloud/    Google Apps Script that watches alerts while your computer is off
 ```
 
-| 폴더 | 하는 일 |
-|---|---|
-| `shared/` | 서버와 화면이 함께 쓰는 계산: 시간축, 거래 달력, 그림, 지표, TradingView 자료 읽기 |
-| `server/` | 시세 받기와 바로잡기, 저장, 알림, 업데이트. Node.js가 TypeScript를 그대로 실행합니다 |
-| `web/` | 화면. Preact와 직접 만든 캔버스 차트 |
-| `cloud/` | 컴퓨터 대신 알림을 지켜보는 구글 스크립트 |
+Five runtime dependencies: `preact`, `@preact/signals`, `ws`, `hyparquet`, `uqr`.
 
-[기여하기](CONTRIBUTING.md) · [바뀐 것](CHANGELOG.md) · [디자인 규칙](docs/design.md) · [배포](docs/release.md) · [보안 문제 알리기](SECURITY.md)
+```sh
+npm run server      # API on http://localhost:8790
+npm run dev         # UI with hot reload on http://localhost:5190
+npm test
+npm run typecheck
+```
 
-## 알아 둘 것
+## Contributing
 
-- 실제 주문 기능은 없고, 넣지 않습니다. 투자 조언이 아닙니다.
-- 시세는 Yahoo, 네이버, 각 거래소 등이 공개한 자료를 사용자의 컴퓨터가 직접 받습니다. 늦거나 틀릴 수 있고, 각 제공처의 이용 조건은 사용자가 지켜야 합니다. 이 저장소에는 시세를 싣지 않습니다.
-- TradingView, Inc.와 관계가 없습니다. TradingView에 접속하거나 자동으로 조작하지 않으며, 사용자가 직접 복사한 자료만 읽습니다. TradingView는 해당 회사의 상표입니다.
+Bug reports, wrong quotes and pull requests are all welcome, in English or Korean. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems [privately](SECURITY.md).
 
-## 라이선스
+More: [Changelog](CHANGELOG.md) · [Releases and updates](docs/release.md) · [User guide](docs/guide.md) (Korean) · [Markets and limits](docs/markets.md) (Korean)
 
-[MIT](LICENSE). 함께 쓰는 부품의 라이선스는 [THIRD-PARTY.md](THIRD-PARTY.md)에 있습니다.
+## Good to know
+
+- Fibo cannot place orders, and it never will. Nothing here is investment advice.
+- Your computer fetches quotes directly from public sources such as Yahoo, Naver and the exchanges. They can be late or wrong, and you are responsible for each provider's terms. No market data files are stored in this repository.
+- Fibo is not affiliated with TradingView, Inc. It never connects to or automates TradingView; it only reads what you copy yourself. TradingView is a trademark of its owner.
+
+## License
+
+[MIT](LICENSE). Bundled components are listed in [THIRD-PARTY.md](THIRD-PARTY.md).

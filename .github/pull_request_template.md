@@ -1,7 +1,7 @@
-## 무엇을, 왜
+## What and why
 
-## 어떻게 확인했나
+## How it was checked
 
 - [ ] `npm run format`, `npm run typecheck`, `npm test`
-- [ ] 계산을 고쳤다면 앱의 코드와 따로 구한 값과 견주는 시험을 넣었다
-- [ ] 실제 시세 파일, 개인 그림, 비밀 값이 들어 있지 않다
+- [ ] Calculation changes are tested against a value that didn't come from Fibo's own code
+- [ ] No real quote files, personal drawings or secrets

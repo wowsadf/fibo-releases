@@ -1,21 +1,21 @@
-name: 버그
-description: 틀리게 보이거나 되지 않는 것
+name: Bug report
+description: Something is wrong or doesn't work
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
-      label: 무엇이 잘못되나요
-      description: 어떻게 하면 되풀이되는지, 무엇을 기대했는지 적어 주세요. 개인 정보와 공개하고 싶지 않은 그림은 빼 주세요.
+      label: What happened?
+      description: How to reproduce it and what you expected. Leave out personal information and drawings you don't want to make public.
     validations: { required: true }
   - type: input
     id: symbol
-    attributes: { label: 종목과 봉 간격, placeholder: 'AAPL, 1시간봉' }
+    attributes: { label: Symbol and interval, placeholder: 'AAPL, 1 hour' }
   - type: input
     id: version
-    attributes: { label: Fibo 버전, placeholder: '0.2.3' }
+    attributes: { label: Fibo version, placeholder: '0.2.3' }
     validations: { required: true }
   - type: dropdown
     id: os
-    attributes: { label: 운영체제, options: [Windows, macOS, Linux, 휴대폰] }
+    attributes: { label: Platform, options: [Windows, macOS, Linux, Phone] }
     validations: { required: true }

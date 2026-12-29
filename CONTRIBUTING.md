@@ -1,17 +1,17 @@
-# 기여하기
+# Contributing to Fibo
 
-고맙습니다. 버그 알림, 틀린 시세 알림, 설명서의 오타도 모두 도움이 됩니다.
+Thanks for helping. Bug reports, wrong quotes and typo fixes count as much as code. English and Korean are both fine.
 
-## 버그를 알릴 때
+## Reporting a bug
 
-- 종목, 봉 간격, 운영체제, Fibo 버전(설정 → 정보)을 적어 주세요.
-- TradingView 그림이 잘못 옮겨졌다면 TradingView에서 그 그림이 놓인 날짜와 가격을 적어 주세요. 복사한 원본(`text/html`)이 있으면 가장 좋지만, **그 안에는 그림의 위치와 가격이 들어 있으니** 공개해도 되는 것만 붙여 주세요. 보기로 새로 그린 선이면 충분합니다.
-- 시세가 틀렸다면 날짜, 화면의 값, 맞는 값과 그 출처를 적어 주세요.
+- Include the symbol, interval, operating system and Fibo version.
+- If a TradingView drawing landed in the wrong place, tell us the date and price where TradingView shows it. The copied source helps most, but **it contains the position and price of your drawing**, so only share what you are happy to make public. A fresh example line is enough.
+- For a wrong quote, include the date, the value Fibo shows, the right value and where it comes from.
 
-## 고칠 때
+## Making a change
 
-1. 큰 변경은 먼저 이슈로 이야기해 주세요.
-2. `npm ci` 뒤에 고치고, 보내기 전에 아래를 돌립니다.
+1. For anything large, open an issue first.
+2. Run `npm ci`, make the change, then run:
 
    ```sh
    npm run format
@@ -19,17 +19,19 @@
    npm test
    ```
 
-3. 화면을 고쳤다면 Chrome이 있는 컴퓨터에서 `node tests/e2e/flows.mjs`처럼 관련된 화면 시험을 돌립니다. 이 시험은 실제 시세를 받으므로 자동 시험에는 들어 있지 않습니다.
+3. If you touched the UI, also run the matching browser test on a machine with Chrome, for example `node tests/e2e/flows.mjs`. These use live quotes, so CI does not run them.
 
-## 지키는 것
+Code comments and test names are in Korean. New ones can be in English.
 
-- **정확함이 먼저입니다.** 확신할 수 없으면 그리지 않고 이유를 알립니다. 계산을 고쳤다면 앱의 코드와 따로 구한 값(실제 자료, 손으로 셈한 값, 다른 구현)과 견주는 시험을 함께 넣습니다.
-- 무료로, 키 없이 되는 것만 넣습니다. 실제 주문 기능은 넣지 않습니다.
-- TradingView에 접속하거나, 비공개 API를 쓰거나, 로고와 디자인을 베끼지 않습니다.
-- 붙여넣은 내용과 바깥에서 받은 값은 검사하고, HTML로 화면에 넣지 않습니다.
-- 부품을 늘리기 전에 이미 있는 것으로 되는지 봅니다. 화면은 [디자인 규칙](docs/design.md)을 따릅니다.
-- 실제 시세 파일이나 남의 그림을 시험 자료로 넣지 않습니다. `tests/fixtures`의 가격과 그림은 모두 지어낸 것입니다.
+## Ground rules
 
-서로 존중하며 이야기해 주세요. 괴롭힘이나 비하는 받아들이지 않습니다.
+- **Accuracy first.** When the answer is uncertain, don't draw it; say why. A change to a calculation needs a test against a value that did not come from Fibo's own code: real data, a hand calculation or another implementation.
+- Only free features that work without a key. No order execution.
+- Never connect to TradingView, use its private APIs, or copy its logo or design.
+- Validate anything pasted or downloaded, and never insert it into the page as HTML.
+- Check whether existing code is enough before adding a dependency.
+- Don't commit real quote files or other people's drawings. Prices and drawings in `tests/fixtures` are made up.
 
-보내 주신 변경은 [MIT 라이선스](LICENSE)로 배포됩니다.
+Be kind. Harassment and demeaning comments are not accepted.
+
+Contributions are released under the [MIT license](LICENSE).

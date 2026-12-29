@@ -1,11 +1,11 @@
-# 보안 문제 알리기
+# Security policy
 
-보안 문제는 공개 이슈로 올리지 말고 이 저장소의 **Security → Report a vulnerability**로 알려 주세요. 최신 릴리즈만 고칩니다.
+Please don't open a public issue for a security problem. Use **Security → Report a vulnerability** in this repository instead. Only the latest release receives fixes.
 
-알려 주면 좋은 것: 업데이트 서명 우회, 다른 웹사이트가 내 컴퓨터의 Fibo에 접근하는 길, 연결 코드 없이 휴대폰 접속이 되는 길, 붙여넣은 자료나 시세로 코드가 실행되는 길.
+Especially useful: bypassing the update signature, another website reaching Fibo on localhost, connecting a phone without a pairing code, or running code through pasted data or quotes.
 
-## 어떻게 지키나
+## How Fibo protects you
 
-- 서버는 기본으로 이 컴퓨터에서만 접속됩니다. 휴대폰 접속은 사용자가 켜야 하고, 10분 동안만 쓸 수 있는 코드가 필요합니다. 집 안 연결은 암호화되지 않으므로 믿을 수 있는 와이파이에서만 켜세요.
-- 업데이트는 Ed25519 서명과 SHA-256을 확인한 뒤에만 적용합니다. 서명 열쇠는 GitHub에 두지 않습니다.
-- 처음 받는 ZIP에는 운영체제 인증서의 서명이 없습니다. 릴리즈의 `Fibo.zip.sha256`과 견주어 확인하세요.
+- The server accepts connections only from your own computer by default. Phone access is opt-in and needs a pairing code that expires after 10 minutes. Traffic on your home network is not encrypted, so enable it only on Wi-Fi you trust.
+- Updates are applied only after their Ed25519 signature and SHA-256 hash check out. The signing key is not stored on GitHub.
+- The first ZIP you download is not signed with an operating system certificate. Compare it with `Fibo.zip.sha256` from the same release.

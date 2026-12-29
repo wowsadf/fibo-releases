@@ -1,11 +1,11 @@
-name: 제안
-description: 있었으면 하는 것
+name: Feature request
+description: Something you wish Fibo could do
 labels: [enhancement]
 body:
   - type: textarea
     id: why
-    attributes: { label: 무엇을 하려다 막혔나요 }
+    attributes: { label: What were you trying to do? }
     validations: { required: true }
   - type: textarea
     id: idea
-    attributes: { label: 어떻게 되면 좋을까요 }
+    attributes: { label: What would help? }

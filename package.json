@@ -1,7 +1,7 @@
 {
   "name": "fibo",
   "version": "0.2.3",
-  "description": "내 컴퓨터에서 도는 무료 차트: 정확한 그림, TradingView 그림 가져오기",
+  "description": "Free, local-first charting app with precise drawings and TradingView import",
   "license": "MIT",
   "author": "wowsadf",
   "repository": {

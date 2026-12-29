@@ -118,14 +118,17 @@ test('저장 도중 프로그램이 강제로 꺼져도 "저장됨"으로 답한
     fd = fs.openSync(log, 'w');
   const c = spawn(process.execPath, ['--input-type=module', '-e', code, p], { stdio: ['ignore', fd, 'inherit'] });
   fs.closeSync(fd);
-  await new Promise((r) => setTimeout(r, 1200));
+  // 켜지는 데 걸리는 시간은 컴퓨터마다 다르다. 쉰 개를 저장한 것을 본 뒤, 저장이 이어지는 도중에 끈다
+  const count = () => fs.readFileSync(log, 'utf8').split('\n').length - 1;
+  for (let i = 0; i < 600 && count() < 50; i++) await new Promise((r) => setTimeout(r, 50));
   c.kill('SIGKILL');
   await new Promise((r) => c.once('exit', r));
   const acked = fs.readFileSync(log, 'utf8').trimEnd().split('\n').length,
     s = new Store(p),
     n = s.list('drawing').length;
   console.log(`  강제 종료 전 저장 확인 ${acked}개, 다시 열었을 때 ${n}개`);
-  assert.ok(acked > 20 && n >= acked);
+  assert.ok(acked >= 50, `저장이 너무 느려 확인하지 못함: ${acked}개`);
+  assert.ok(n >= acked, `저장됨이라고 답한 ${acked}개 가운데 ${n}개만 남음`);
   assert.equal(s.recovery, null);
   s.close();
 });

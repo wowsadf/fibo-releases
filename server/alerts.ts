@@ -3,8 +3,8 @@ import { condText, indicatorHits, type IndCond } from '../shared/indcond.ts';
 import { INDICATORS, tfOf } from '../shared/indicators.ts';
 import { ahead, type Ahead } from './ahead.ts';
 import { spawn } from 'node:child_process';
-import { aggregate, parseInterval, type Bars } from '../shared/bars.ts';
-import { DAY, calendars, sessionState } from '../shared/calendar.ts';
+import { aggregate, keyOf, parseInterval, type Bars, type Interval } from '../shared/bars.ts';
+import { DAY, calendars, dateOf, sessionState, ymd, type Calendar } from '../shared/calendar.ts';
 import { levelsAt, splitFactor, splitNow, type Drawing, type Scale, type World } from '../shared/drawing.ts';
 import { conditionSeries } from '../shared/script.ts';
 import { calOf, canonical, codeOf, digitsOf, formatPrice, isCrypto, marketOf } from '../shared/symbols.ts';
@@ -79,6 +79,8 @@ interface State {
   problem?: string;
   /** checked부터 지금까지를 봉으로 되짚어야 한다 */
   gap?: boolean;
+  /** 되짚는 까닭이 잠든 것이 아니라 시세 연결이 끊긴 것이다 */
+  cut?: boolean;
   tries?: number;
   tried?: number;
   /** 끝내 되짚지 못한 때 */
@@ -86,6 +88,10 @@ interface State {
 }
 /** 이보다 오래 멈춰 있었으면 꺼졌거나 잠들었던 것으로 본다 */
 const PAUSE = 60e3;
+/** 되짚는 동안에도 가격은 움직인다. 되짚기를 시작하기 이만큼 전보다 먼저 받은 봉은 쓰지 않는다 */
+const SLACK = 5e3;
+const ASLEEP = '컴퓨터가 꺼지거나 잠들어 있던 동안의 일입니다',
+  CUT = '시세 연결이 끊겨 있던 동안의 일입니다';
 /** 되짚을 때 쓰는 봉. 가는 것부터 쓰고, 그때까지 거슬러 가지 못하면 다음 것을 쓴다 */
 const FINE: [Base, number][] = [
   ['1m', 2 * DAY],
@@ -104,6 +110,31 @@ const when = (sec: number) =>
 /** 가격이 선의 어느 쪽에서 어느 쪽으로 넘어갔는지. 정확히 닿으면 넘은 것으로 본다. */
 export const crossed = (before: number, now: number, op: Alert['op']) =>
   before !== 0 && now !== before && (op === 'cross' || (op === 'up' ? before < 0 : before > 0));
+
+/**
+ * 시각 t가 든 봉의 번호. "봉마다 한 번" 울리는 알림이 같은 봉에서 두 번 울리지 않게 한다.
+ * 봉은 정각이 아니라 장이 열린 때부터 센다(미국 1시간봉은 9:30, 10:30, …).
+ * 구글 스크립트는 달력을 모르므로 floor((t + offset) / per)가 같은 번호가 되도록 per와 offset도 함께 준다.
+ */
+export function ringBar(t: number, iv: Interval, cal: Calendar): { k: number; per: number; offset: number } {
+  const d = cal.dayOf(t);
+  if (iv.kind === 'min') {
+    const per = iv.n * 60,
+      open = cal.segments(d, false)[0].start;
+    return { k: Math.floor(keyOf(t, iv, cal, true) / per), per, offset: Math.floor(open / per) * per - open };
+  }
+  const shift = d * DAY - cal.segments(d, true)[0].start; // 거래소의 하루가 시작하는 때를 0시로
+  if (iv.kind === 'day') return { k: d, per: DAY, offset: shift };
+  if (iv.kind === 'week') {
+    const per = 7 * iv.n * DAY;
+    return { k: Math.floor(((d + 3) * DAY) / per), per, offset: 3 * DAY + shift };
+  }
+  const { y, m } = dateOf(d),
+    k = Math.floor((y * 12 + m - 1) / iv.n),
+    first = (i: number) => ymd(Math.floor((i * iv.n) / 12), ((i * iv.n) % 12) + 1, 1) * DAY,
+    per = first(k + 1) - first(k);
+  return { k, per, offset: k * per - first(k) + shift };
+}
 
 /**
  * 봉 하나가 선을 지났는지. side는 봉이 시작될 때 가격이 선의 어느 쪽에 있었는가이다.
@@ -129,6 +160,8 @@ export class Alerts {
   private beat = Date.now();
   /** 시세가 끊긴 종목, 제대로 된 시세를 마지막으로 들은 때와 그 시세 */
   private down = new Set<string>();
+  /** 그 가운데 실시간 연결이 끊긴 것. 다시 이어질 때까지 봉으로 대신 본다 */
+  private off = new Set<string>();
   private heard = new Map<string, { at: number; q: Quote }>();
   private late = new Map<string, Promise<void>>();
   /** 분할을 마지막으로 확인한 때와 그 일 (종목 → ) */
@@ -263,6 +296,23 @@ export class Alerts {
     if (now - this.beat > PAUSE) this.since = now;
     this.beat = now;
   }
+  /** 실시간 연결이 끊긴 종목들. 이어질 때까지는 1분마다 봉으로 보고, 이어지면 끊긴 동안을 되짚는다 */
+  lost(ids: string[]) {
+    for (const id of ids) {
+      this.down.add(id);
+      this.off.add(id);
+    }
+  }
+  /** 지금 저장된 알림. 지웠거나 껐으면 없다 */
+  private now(id: string): Alert | undefined {
+    const d = this.store.get('alert', id);
+    return d && !d.deleted && d.body.active ? (d.body as Alert) : undefined;
+  }
+  private solve(s: State) {
+    if (!s.problem) return;
+    s.problem = undefined;
+    this.onProblem();
+  }
   /** 되짚어야 하는 알림인가 */
   private behind(a: Alert) {
     const s = this.st(a);
@@ -322,13 +372,18 @@ export class Alerts {
       this.down.add(q.symbol);
       return;
     }
-    const back = this.down.delete(q.symbol);
+    const back = this.down.delete(q.symbol),
+      // 묻는 시세는 장이 닫히면 3분에 한 번 온다. 실시간 연결은 잠깐 끊긴 것도 되짚는다
+      gone = this.off.delete(q.symbol) ? SLACK : q.state === 'open' ? PAUSE : 3 * PAUSE;
     this.heard.set(q.symbol, { at: Date.now(), q });
     const split = this.unsplit(q.symbol, q.ext?.price ?? q.price);
     if (split) await split;
-    for (const a of this.active()) {
-      if (a.symbol !== q.symbol || a.kind === 'condition') continue;
-      if (back && Date.now() - this.st(a).checked > 3 * PAUSE) this.st(a).gap = true;
+    for (const { id, symbol, kind } of this.active()) {
+      if (symbol !== q.symbol || kind === 'condition') continue;
+      // 앞의 알림이 봉을 기다리는 사이에 고쳤거나 지웠을 수 있다
+      const a = this.now(id);
+      if (!a || a.symbol !== symbol || a.kind !== kind) continue;
+      if (back && Date.now() - this.st(a).checked > gone) this.st(a).gap = this.st(a).cut = true;
       if (this.behind(a)) {
         void this.recover(a);
         continue;
@@ -356,7 +411,9 @@ export class Alerts {
           s.min.h = Math.max(s.min.h, p);
           s.min.l = Math.min(s.min.l, p);
         } else s.min = { t, h: p, l: p, full: !!s.min };
-        for (const l of await this.lines(a, now)) {
+        const L = await this.lines(a, now);
+        if (this.state[a.id] !== s) continue; // 기다리는 사이에 알림이나 그림을 고쳤다. 옛 선으로 울리면 안 된다
+        for (const l of L) {
           const side = Math.sign(p - l.price),
             before = s.side[l.key];
           s.side[l.key] = side || before || 0;
@@ -370,10 +427,7 @@ export class Alerts {
             );
         }
         s.checked = Date.now();
-        if (s.problem) {
-          s.problem = undefined;
-          this.onProblem();
-        }
+        this.solve(s);
       } catch (e) {
         const m = (e as Error).message;
         if (s.problem !== m) {
@@ -383,20 +437,16 @@ export class Alerts {
       }
     }
   }
-  private fire(a: Alert, what: string, more: string, t: number, interval: string, late = false, symbol = a.symbol) {
+  private fire(a: Alert, what: string, more: string, t: number, interval: string, late = '', symbol = a.symbol) {
     const s = this.st(a);
     if (a.repeat === 'bar' && !late && a.kind !== 'condition') {
-      const iv = parseInterval(interval),
-        k =
-          iv.kind === 'week'
-            ? Math.floor((calendars[calOf(symbol)].dayOf(t) + 3) / (7 * iv.n))
-            : Math.floor(t / (iv.kind === 'min' ? iv.n * 60 : 86400));
+      const { k } = ringBar(t, parseInterval(interval), calendars[calOf(symbol)]);
       if (s.bar === k) return;
       s.bar = k;
     }
-    if (!(this.store.get('alert', a.id)?.body as Alert | undefined)?.active) return;
+    if (!this.now(a.id)) return;
     const title = `${codeOf(symbol)} ${a.name || what}`,
-      detail = `${what}. ${more}${late ? `. ${when(t)}, 컴퓨터가 꺼지거나 잠들어 있던 동안의 일입니다` : ''}`,
+      detail = `${what}. ${more}${late && `. ${when(t)}, ${late}`}`,
       at = Math.round(t * 1000),
       id = Number(
         this.store.db
@@ -411,7 +461,7 @@ export class Alerts {
             kind: 'alert',
             id: a.id,
             base: this.store.get('alert', a.id)!.rev,
-            body: { ...a, active: false },
+            body: { ...this.now(a.id), active: false },
           },
         ],
         '알림',
@@ -430,24 +480,29 @@ export class Alerts {
   /** 조건식 알림: 확정된 봉으로만 계산한다 */
   private async tick() {
     this.pulse();
-    for (const a of this.active()) if (a.kind !== 'condition' && this.behind(a)) void this.recover(a);
+    for (const a of this.active()) {
+      if (a.kind === 'condition') continue;
+      const s = this.st(a);
+      if (this.off.has(a.symbol) && Date.now() - s.checked > PAUSE) s.gap = s.cut = true;
+      if (this.behind(a)) void this.recover(a);
+    }
     if (this.busy) return;
     this.busy = true;
     try {
       const A = this.active().filter((x) => x.kind === 'condition');
-      for (const a of [...A.filter((x) => !x.list), ...A.filter((x) => x.list)]) {
+      for (const { id } of [...A.filter((x) => !x.list), ...A.filter((x) => x.list)]) {
+        const a = this.now(id);
+        if (a?.kind !== 'condition') continue;
         const s = this.st(a);
         try {
           if (a.list) await this.sweepList(a, s);
           else {
             const { hit } = await this.look(a, a.symbol, s);
+            if (this.state[a.id] !== s) continue; // 보는 사이에 알림을 고쳤다
             if (hit) this.fire(a, this.met(a), hit.text, hit.end, a.interval, hit.late);
           }
           s.checked = Date.now();
-          if (s.problem) {
-            s.problem = undefined;
-            this.onProblem();
-          }
+          this.solve(s);
         } catch (e) {
           const m = (e as Error).message;
           if (s.problem !== m) {
@@ -494,7 +549,7 @@ export class Alerts {
       next,
       hit: {
         end,
-        late: now - end > 5 * 60,
+        late: now - end > 5 * 60 ? ASLEEP : '',
         text: `봉 마감가 ${this.fmt(symbol, w.bars.c[i])}${L.length > 1 && a.repeat === 'bar' ? `. 그동안 ${L.length}번 맞았습니다` : ''}`,
       },
     };
@@ -507,7 +562,7 @@ export class Alerts {
         ...new Set(((d.body.items ?? []) as string[]).filter((x) => x[0] !== '#').map((x) => canonical(x) ?? '')),
       ].filter(Boolean),
       each = (s.each ??= {}),
-      found: { symbol: string; end: number; late: boolean; text: string }[] = [],
+      found: { symbol: string; end: number; late: string; text: string }[] = [],
       bad: string[] = [];
     for (const k of Object.keys(each)) if (!ids.includes(k)) delete each[k];
     for (const symbol of ids) {
@@ -546,21 +601,21 @@ export class Alerts {
         `${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ` 외 ${bad.length - 5}개` : ''} 확인하지 못했습니다`,
       );
   }
-  /** from까지 거슬러 가는 봉 가운데 가장 가는 것 */
-  private async barsFrom(symbol: string, from: number): Promise<{ b: Bars; step: number }> {
+  /** from까지 거슬러 가는 봉 가운데 가장 가는 것. need(ms)보다 먼저 받은 봉은 쓰지 않는다. at은 봉을 받은 때(ms) */
+  private async barsFrom(symbol: string, from: number, need: number): Promise<{ b: Bars; step: number; at: number }> {
     let why: Error | undefined;
     for (const [base, reach] of FINE) {
       if (Date.now() / 1000 - from > reach) continue;
       try {
         let m = await this.market.fresh(symbol, base);
         // 잠들거나 꺼지기 전에 받은(받기 시작한) 봉에는 그동안의 가격이 없다. 그것으로 되짚으면 조용히 놓친다
-        for (let i = 0; i < 2 && !m.info.error && m.info.fetchedAt < this.since; i++)
+        for (let i = 0; i < 2 && !m.info.error && m.info.fetchedAt < need; i++)
           m = await this.market.refresh(symbol, base);
         const { bars: b, info } = m;
         // 갱신에 실패해 옛 봉을 받은 것이면 그동안의 가격이 빠져 있다
         if (info.error) why ??= new Error(info.error);
-        else if (info.fetchedAt < this.since) why ??= new Error('그동안의 봉을 아직 받지 못했습니다');
-        else if (b.t.length && b.t[0] <= from) return { b, step: BASE_SEC[base] };
+        else if (info.fetchedAt < need) why ??= new Error('그동안의 봉을 아직 받지 못했습니다');
+        else if (b.t.length && b.t[0] <= from) return { b, step: BASE_SEC[base], at: info.fetchedAt ?? Date.now() };
       } catch (e) {
         why ??= e as Error;
       }
@@ -573,39 +628,50 @@ export class Alerts {
     if (run) return run;
     const s = this.st(a),
       begin = Date.now();
-    if (begin - (s.tried ?? 0) < 30e3) return Promise.resolve();
+    if (begin - (s.tried ?? 0) < (this.off.has(a.symbol) ? PAUSE : 30e3)) return Promise.resolve();
     s.tried = begin;
     const p = this.before(this.since)
       .catch(() => {})
-      .then(() => this.retrace(a, s))
+      .then(() => this.retrace(a, s, Math.max(this.since, begin - SLACK)))
       .then(
-        () => true,
-        (e: Error) => {
+        (x): Pick<State, 'min'> & { checked?: number } => x,
+        (e: Error): { min?: State['min']; checked?: number } | null => {
           log('지난 알림 확인 실패', a.symbol, e);
-          if (this.state[a.id] !== s) return false;
+          if (this.state[a.id] !== s) return null;
           // 연결이 아예 없으면 돌아올 때까지 기다린다. 시세는 오는데 봉만 못 받으면 몇 번 뒤에 포기하고 사실대로 알린다
-          if ((this.heard.get(a.symbol)?.at ?? 0) < this.since || (s.tries = (s.tries ?? 0) + 1) < 4) return false;
+          if (this.down.has(a.symbol)) {
+            if (!s.problem && Date.now() - s.checked > 10 * PAUSE) {
+              s.problem = `${when(s.checked / 1000)}부터 시세를 받지 못하고 있습니다. 받게 되면 그동안을 되짚어 봅니다`;
+              this.onProblem();
+            }
+            return null;
+          }
+          if ((this.heard.get(a.symbol)?.at ?? 0) < this.since || (s.tries = (s.tries ?? 0) + 1) < 4) return null;
           s.missed = {
             at: Date.now(),
             text: `${when(s.checked / 1000)}부터 ${when(Date.now() / 1000)}까지의 가격은 확인하지 못했습니다`,
           };
           this.onProblem();
-          return true;
+          return {};
         },
       )
       .then((done) => {
         this.late.delete(a.id);
         if (!done || this.state[a.id] !== s) return;
-        s.gap = s.tries = s.tried = s.min = undefined;
-        s.checked = Date.now();
+        s.gap = s.cut = s.tries = s.tried = undefined;
+        s.min = done.min;
+        s.checked = done.checked ?? Date.now();
+        this.solve(s);
         this.save();
         const q = this.heard.get(a.symbol);
-        if (q && q.at >= this.since) return this.quote(q.q);
+        // 아직 끊겨 있으면 마지막으로 들은 가격은 끊기기 전의 것이다
+        if (q && q.at >= this.since && !this.down.has(a.symbol)) return this.quote(q.q);
       });
     this.late.set(a.id, p);
     return p;
   }
-  private async retrace(a: Alert, s: State) {
+  /** 되짚은 데까지의 때와, 그 1분에 이미 본 가격의 범위를 돌려준다 */
+  private async retrace(a: Alert, s: State, need: number): Promise<Pick<State, 'checked' | 'min'>> {
     if (a.kind === 'price' && !isCrypto(a.symbol)) {
       await this.market.fresh(a.symbol, '1d').catch(() => {});
       this.rebase(a.symbol);
@@ -614,13 +680,24 @@ export class Alerts {
     const from = s.checked / 1000,
       until = Math.min(Date.now(), a.expires ?? Infinity) / 1000,
       cal = calendars[calOf(a.symbol)],
-      { b, step } = await this.barsFrom(a.symbol, from),
+      { b, step, at } = await this.barsFrom(a.symbol, from, need),
+      iv = parseInterval(a.interval),
+      checked = Math.min(at, Date.now()),
+      minute = Math.floor(checked / 60e3) * 60,
+      e = b.t.length - 1,
+      min =
+        step !== 60 || e < 0 || b.t[e] > minute
+          ? undefined
+          : b.t[e] === minute
+            ? { t: minute, h: b.h[e], l: b.l[e], full: true }
+            : { t: minute, h: b.c[e], l: b.c[e], full: true }, // 아직 거래가 없던 1분
+      done = { checked, min },
       counts = (i: number) => a.ext || sessionState(cal, b.t[i]) === 'open',
       side = { ...s.side },
       hits: { i: number; label: string; price: number; dir: number }[] = [];
     let i = b.t.findIndex((t) => t + step > from),
       z = i - 1;
-    if (i < 0) return;
+    if (i < 0) return done;
     while (z >= 0 && !counts(z)) z--;
     let ref = z < 0 ? NaN : b.c[z];
     for (; i < b.t.length && b.t[i] < until; i++) {
@@ -647,7 +724,8 @@ export class Alerts {
         }
         const r = sweep(was, barFor(l.price), l.price, a.op);
         side[l.key] = r.side;
-        if (r.dir && !hit) {
+        // 이미 알린 봉에서 또 지난 것은 다시 알리지 않는다
+        if (r.dir && !hit && !(a.repeat === 'bar' && ringBar(b.t[i], iv, cal).k === s.bar)) {
           hits.push({ i, label: l.label, price: l.price, dir: r.dir });
           hit = true;
         }
@@ -655,11 +733,12 @@ export class Alerts {
       ref = b.c[i];
       if (hit && a.repeat === 'once') break;
     }
-    if (this.state[a.id] !== s) return; // 되짚는 사이에 알림을 고쳤다
+    if (this.state[a.id] !== s) return done; // 되짚는 사이에 알림을 고쳤다
     s.side = side;
-    if (!hits.length) return;
+    if (!hits.length) return done;
     const h = hits[0],
       n = hits.length;
+    if (a.repeat === 'bar') s.bar = ringBar(b.t[hits[n - 1].i], iv, cal).k;
     this.fire(
       a,
       `${h.label}${this.fmt(a.symbol, h.price)} ${h.dir > 0 ? '위로' : '아래로'}`,
@@ -668,8 +747,9 @@ export class Alerts {
         : `그때 고가 ${this.fmt(a.symbol, b.h[h.i])}, 저가 ${this.fmt(a.symbol, b.l[h.i])}`,
       b.t[h.i],
       a.interval,
-      true,
+      s.cut ? CUT : ASLEEP,
     );
+    return done;
   }
   /** 켰을 때: 꺼져 있던 동안을 되짚는다. 그사이 기한이 끝난 알림도 기한까지는 본다 */
   async catchUp() {

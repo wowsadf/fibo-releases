@@ -136,6 +136,7 @@ live.lastDaily = async (id) => {
     n = b.t.length;
   return n ? { price: b.c[n - 1], prev: b.c[Math.max(0, n - 2)], time: b.t[n - 1] } : null;
 };
+live.onLost = (ids) => alerts.lost(ids);
 live.onQuote = (q) => {
   if (!q.error) market.touch(q.symbol, q.price, q.time, q.high, q.low, q.vol);
   pend.set(q.symbol, q);
@@ -550,7 +551,13 @@ const MIME: Record<string, string> = {
   },
   zip = new Map<string, Buffer>();
 function statics(r: IncomingMessage, w: ServerResponse, p: string) {
-  let f = path.join(config.dist, path.normalize(decodeURIComponent(p)));
+  let name;
+  try {
+    name = decodeURIComponent(p);
+  } catch {
+    throw new Bad('주소가 올바르지 않습니다');
+  }
+  let f = path.join(config.dist, path.normalize(name));
   if (!f.startsWith(config.dist + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
     if (path.extname(p)) {
       w.writeHead(404, HEAD);
@@ -598,7 +605,8 @@ async function handle(r: IncomingMessage, w: ServerResponse) {
     w.end('허용되지 않은 주소입니다. 설명서의 FIBO_HOSTS 항목을 확인해 주세요.');
     return;
   }
-  const u = new URL(r.url ?? '/', 'http://x');
+  const u = URL.parse(r.url ?? '/', 'http://x');
+  if (!u) throw new Bad('주소가 올바르지 않습니다');
   if (!u.pathname.startsWith('/api/')) {
     if (r.method !== 'GET' && r.method !== 'HEAD') {
       w.writeHead(405, HEAD);
@@ -642,6 +650,8 @@ const onRequest = (r: IncomingMessage, w: ServerResponse) => {
 };
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1e6 });
 const onUpgrade = (r: IncomingMessage, s: Duplex, h: Buffer) => {
+  // 이 소켓은 더 이상 http가 돌보지 않는다. 듣는 곳이 없으면 상대가 갑자기 끊는 것만으로 서버가 죽는다
+  s.on('error', () => s.destroy());
   const d = auth.hostOk(r) && r.headers.origin && auth.originOk(r) && r.url === '/ws' ? auth.device(r) : null;
   if (!d) {
     s.end('HTTP/1.1 401 Unauthorized\r\n\r\n');

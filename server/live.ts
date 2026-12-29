@@ -53,6 +53,8 @@ export class Live {
   /** 한국 주식의 공식 종가 (15시 30분). 시간외 거래가 시작되면 현재가와 달라진다 */
   private closes = new Map<string, { day: number; price: number }>();
   onQuote: (q: Quote) => void = () => {};
+  /** 실시간 연결이 끊긴 종목들. 다시 이어질 때까지 시세가 오지 않는다 */
+  onLost: (ids: string[]) => void = () => {};
   /** 그 시각이 속한 날의 바로 앞 거래일 종가 */
   prevClose: (id: string, time: number) => number | undefined = () => undefined;
   /** 하루에 값이 하나인 자료(금리·경제지표)의 마지막 값과 그 앞의 값 */
@@ -178,6 +180,7 @@ export class Live {
         ),
       ],
     ];
+    for (const [, s] of this.streams) s.onDrop = (ids) => this.onLost(ids);
   }
   private streamed = (id: string) => this.streams.some(([is]) => is(id));
   /** focus=true는 차트에 떠 있거나 알림이 걸린 종목 */
@@ -462,7 +465,7 @@ export class Live {
   }
 }
 /** 끊기면 스스로 다시 붙는 웹소켓. 45초 동안 아무 소식이 없으면 죽은 연결로 보고 새로 연결한다. */
-class Stream {
+export class Stream {
   readonly name: string;
   private url: string;
   private sub: (ids: string[]) => string;
@@ -474,6 +477,7 @@ class Stream {
   private timer: NodeJS.Timeout | null = null;
   ok = false;
   since = 0;
+  onDrop: (ids: string[]) => void = () => {};
   private ping: string;
   private swap: boolean;
   /** ping은 20초마다 보내야 연결을 유지해 주는 거래소용, swap은 구독 목록을 다시 보내면 통째로 바뀌는 거래소 */
@@ -526,7 +530,6 @@ class Stream {
     w.on('open', () => {
       this.ok = true;
       this.since = Date.now();
-      this.tries = 0;
       w.send(this.sub(this.ids));
     });
     w.on('message', (d) => {
@@ -537,8 +540,13 @@ class Stream {
         /* 해석할 수 없는 한 건은 버린다 */
       }
     });
+    // 거래가 뜸해도 거래소가 보내는 ping이 오면 살아 있는 연결이다
+    w.on('ping', () => (this.last = Date.now()));
     const again = () => {
       if (this.ws !== w) return;
+      // 이어지자마자 끊는 거래소를 쉬지 않고 두드리지 않는다. 한동안 이어져 있었을 때만 처음부터 다시 센다
+      if (this.ok && Date.now() - this.since > 10e3) this.tries = 0;
+      this.onDrop(this.ids);
       this.ok = false;
       this.ws = null;
       this.since = Date.now();

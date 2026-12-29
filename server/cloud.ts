@@ -10,7 +10,7 @@ import path from 'node:path';
 import { parseInterval } from '../shared/bars.ts';
 import { calendars } from '../shared/calendar.ts';
 import { calOf, codeOf, digitsOf } from '../shared/symbols.ts';
-import type { Alerts, Away, Mark } from './alerts.ts';
+import { ringBar, type Alerts, type Away, type Mark } from './alerts.ts';
 import { config, log } from './config.ts';
 import { always, feedsOf, type Feed } from './feeds.ts';
 
@@ -213,7 +213,7 @@ export class Cloud {
             }
           ses[s] = L;
         }
-        const iv = parseInterval(a.interval),
+        const { per, offset } = ringBar(now, parseInterval(a.interval), calendars[cal]),
           p = lines[0].g[0][3];
         alerts.push({
           id: a.id,
@@ -223,8 +223,8 @@ export class Cloud {
           note: a.note,
           op: a.op,
           once: a.repeat === 'once',
-          per: iv.kind === 'min' ? iv.n * 60 : iv.kind === 'week' ? 7 * iv.n * DAY : DAY,
-          ...(iv.kind === 'week' ? { offset: 3 * DAY } : {}),
+          per,
+          offset,
           ses: s,
           exp: a.expires ?? 0,
           push: a.push !== false,

@@ -1,6 +1,6 @@
 {
   "name": "fibo",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Free, local-first charting app with precise drawings and TradingView import",
   "license": "MIT",
   "author": "wowsadf",

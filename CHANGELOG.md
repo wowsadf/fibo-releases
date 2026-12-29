@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.4
+
+This release is about alerts you can rely on.
+
+- **Security:** with phone access turned on, any device on the same network could shut Fibo down without a pairing code, and alerts stopped with it. Please update if you use Fibo on your phone.
+- Crypto price and drawing alerts no longer miss a price that was crossed while the live connection was down. Fibo checks 1-minute bars until the connection returns, then goes back over the gap.
+- Editing an alert or its drawing while Fibo was waiting for quotes could set it off at the old price and turn it off. The same could happen to an alert you had just deleted.
+- "Once per bar" alerts now follow the bars you see. They could ring twice within a US hourly bar, and every day on a monthly chart.
+- An alert that has had no quotes for more than 10 minutes because the connection is down now says so.
+- An exchange that keeps closing the connection is retried less and less often instead of twice a second.
+
 ## 0.2.3
 
 - Fibo is now open source under the MIT license.

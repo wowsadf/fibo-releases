@@ -9,7 +9,7 @@ import { closing, tmp } from './tmp.ts';
 process.env.FIBO_TOAST = '0';
 // 시험이 진짜 휴대폰으로 알림을 보내지 않게 한다
 for (const k of ['NTFY_TOPIC', 'TELEGRAM_TOKEN', 'TELEGRAM_CHAT']) process.env[k] = '';
-const { Alerts } = await import('../server/alerts.ts'),
+const { Alerts, ringBar } = await import('../server/alerts.ts'),
   { Store } = await import('../server/store.ts');
 type Al = InstanceType<typeof Alerts>;
 
@@ -540,4 +540,203 @@ test('주식분할: 분할을 안 뒤에 정한 가격은 건드리지 않고, �
     assert.equal(a.log().length, 1);
     a.stop();
   }
+});
+
+/** 고치면 기억을 지우는 것까지 실제 서버와 같게 잇는다 (main.ts의 store.onChange) */
+const wired = (s: InstanceType<typeof Store>, a: Al) =>
+  s.onChange((docs, device) => {
+    for (const d of docs) if (d.kind === 'alert' && device !== '알림') a.reset(d.id);
+  });
+/** 문을 열 때까지 봉을 주지 않는 시장 */
+const gated = (price: (t: number) => number) => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => (open = r)),
+    w = world(price);
+  return { open, market: { ...w, fresh: (s: string, b: string) => gate.then(() => w.fresh(s, b)) } };
+};
+test('앞의 알림이 봉을 기다리는 사이에 가격을 고친 알림은 옛 가격으로 울리지 않는다', async () => {
+  const s = store(),
+    g = gated(() => 150),
+    a = new Alerts(s, g.market as never);
+  wired(s, a);
+  const line = { id: 'd', symbol: COIN, type: 'hline', points: [{ t: T0, p: 1 }], style: {} };
+  s.apply(
+    [
+      { op: 'd', kind: 'drawing', id: 'd', base: 0, body: line },
+      {
+        op: 'z',
+        kind: 'alert',
+        id: 'z',
+        base: 0,
+        body: { id: 'z', symbol: COIN, kind: 'drawing', drawing: 'd', op: 'cross', interval: '60', active: true },
+      },
+    ],
+    'pc',
+  );
+  put(s);
+  const wait = a.quote(q(101));
+  await settle();
+  put(s, { price: 200 });
+  g.open();
+  await wait;
+  await a.quote(q(101));
+  await settle();
+  assert.deepEqual(
+    a.log().map((f) => f.detail),
+    [],
+  );
+  assert.equal(s.get('alert', 'a')!.body.active, true);
+  a.stop();
+});
+test('봉을 기다리는 사이에 고친 조건 알림은 옛 조건으로 울리지 않고, 고친 내용도 덮이지 않는다', async (t) => {
+  for (const edit of [false, true])
+    await t.test(edit ? '고침' : '그대로 둠', async (t) => {
+      const go = clock(t),
+        s = store(),
+        w = world((x) => (x >= T0 + HOUR ? 101 : 99)),
+        g = gated((x) => (x >= T0 + HOUR ? 101 : 99)),
+        m = { ...w },
+        a = new Alerts(s, m as never);
+      wired(s, a);
+      put(s, { kind: 'condition', expr: 'close > 100', price: undefined });
+      await tick(a); // 처음에는 지금까지의 봉을 기준으로 삼기만 한다
+      m.fresh = g.market.fresh;
+      go(T0 + 2 * HOUR);
+      const wait = tick(a);
+      await settle();
+      if (edit) put(s, { kind: 'condition', expr: 'close > 500', price: undefined });
+      g.open();
+      await wait;
+      assert.equal(a.log().length, edit ? 0 : 1);
+      assert.equal(s.get('alert', 'a')!.body.expr, edit ? 'close > 500' : 'close > 100');
+      assert.equal(s.get('alert', 'a')!.body.active, edit);
+      a.stop();
+    });
+});
+test('지운 알림은 되짚다가도 울리지 않는다', async (t) => {
+  const go = clock(t),
+    s = store(),
+    a = new Alerts(s, world(bump(T0 + HOUR, T0 + HOUR + 300, 101)) as never);
+  put(s);
+  await a.quote(q(99));
+  go(T0 + 3 * HOUR);
+  const wait = a.quote(q(99));
+  s.apply([{ op: 'x', kind: 'alert', id: 'a', base: 1, deleted: true }], 'pc');
+  await wait;
+  await settle();
+  assert.equal(a.log().length, 0);
+  a.stop();
+});
+
+test('실시간 연결이 끊긴 동안 선을 찍고 돌아온 가격: 다시 이어지면 알려 준다', async (t) => {
+  for (const [gap, from, to] of [
+    [40, 10, 30], // 1분이 되지 않게 끊긴 것
+    [20 * MIN, 5 * MIN, 8 * MIN],
+  ])
+    await t.test(`${gap}초`, async (t) => {
+      const go = clock(t, T0 - 30),
+        s = store(),
+        a = new Alerts(s, world(bump(T0 + from, T0 + to, 101)) as never);
+      put(s);
+      await a.quote(q(99));
+      go(T0);
+      await a.quote(q(99));
+      a.lost([COIN]);
+      go(T0 + gap);
+      await a.quote(q(99));
+      await settle();
+      const F = a.log();
+      assert.equal(F.length, 1);
+      assert.match(F[0].detail, /연결이 끊겨/);
+      assert.doesNotMatch(F[0].detail, /잠들어/);
+      a.stop();
+    });
+});
+test('실시간 연결이 막혀 있어도 봉으로 대신 보고, 끊기기 전의 가격으로 다시 울리지 않는다', async (t) => {
+  for (const [name, op, to] of [
+    // 3분 45초부터 15초만 넘는다. 되짚은 때와 겹치는 1분 안의 일도 잡아야 한다
+    ['15초만 넘음', 'up', T0 + 4 * MIN],
+    // 넘어간 채로 있다. 끊기기 전에 들은 99를 지금 가격으로 여기면 "아래로"가 또 울린다
+    ['넘어간 채로 있음', 'cross', Infinity],
+  ] as const)
+    await t.test(name, async (t) => {
+      const go = clock(t),
+        s = store(),
+        a = new Alerts(s, world(bump(T0 + 3 * MIN + 45, to, 101)) as never);
+      put(s, { repeat: 'bar', interval: '1', op });
+      await a.quote(q(99));
+      a.lost([COIN]);
+      for (let i = 1; i <= 40; i++) {
+        go(T0 + i * 15);
+        await tick(a);
+        await settle();
+      }
+      assert.deepEqual(
+        a.log().map((f) => f.at),
+        [(T0 + 3 * MIN) * 1000],
+      );
+      a.stop();
+    });
+});
+test('연결이 아주 끊기면 포기하지 않고 그 사실을 보이다가, 이어지면 되짚는다', async (t) => {
+  let down = true;
+  const go = clock(t),
+    s = store(),
+    a = new Alerts(s, world(bump(T0 + 20 * MIN, T0 + 25 * MIN, 101), { fail: () => down }) as never);
+  put(s);
+  await a.quote(q(99));
+  a.lost([COIN]);
+  for (let i = 1; i <= 160; i++) {
+    go(T0 + i * 15);
+    await tick(a);
+    await settle();
+  }
+  assert.match(a.problems().a ?? '', /받지 못하고 있습니다/);
+  assert.equal(a.log().length, 0);
+  down = false;
+  go(T0 + 41 * MIN + 30);
+  await a.quote(q(99));
+  await settle();
+  assert.equal(a.log().length, 1);
+  assert.deepEqual(a.problems(), {});
+  a.stop();
+});
+
+test('봉마다 한 번: 같은 봉에서는 한 번만, 다음 봉에서는 다시 울린다', async (t) => {
+  const utc = (d: number, h: number, m = 0) => ymd(2026, 12, d) * DAY_S + h * HOUR + m * MIN;
+  // [종목, 봉, 같은 봉 안의 두 때, 다음 봉]. 손으로 적은 때이고, 미국 정규장은 14:30(UTC)에 연다
+  for (const [symbol, interval, a1, a2, b1] of [
+    ['US:PLTR', '60', utc(22, 14, 35), utc(22, 15, 10), utc(22, 15, 31)],
+    ['US:PLTR', '240', utc(22, 15, 0), utc(22, 17, 0), utc(22, 18, 31)],
+    [COIN, '60', utc(22, 10, 5), utc(22, 10, 55), utc(22, 11, 1)],
+    [COIN, '1D', utc(22, 1), utc(22, 23), utc(23, 1)],
+    [COIN, '1W', utc(22, 1), utc(27, 23), utc(28, 1)], // 27일은 일요일
+    [COIN, '1M', utc(2, 1), utc(31, 23), utc(32, 1)],
+    [COIN, '3M', ymd(2026, 10, 1) * DAY_S, utc(31, 23), utc(32, 1)],
+    ['FX:USDKRW', '1D', utc(21, 22, 30), utc(22, 3), utc(22, 22, 30)], // 뉴욕 17시에 하루가 바뀐다
+  ] as const)
+    await t.test(`${symbol} ${interval}`, async () => {
+      const iv = parseInterval(interval),
+        cal = calendars[calOf(symbol)],
+        k = (x: number) => ringBar(x, iv, cal).k;
+      assert.equal(k(a1), k(a2));
+      assert.notEqual(k(a1), k(b1));
+      // 달력을 모르는 구글 스크립트도 같은 번호를 얻는다
+      const { per, offset } = ringBar(a1, iv, cal);
+      for (const x of [a1, a2, b1]) assert.equal(Math.floor((x + offset) / per), k(x));
+    });
+});
+test('봉마다 한 번: 실제로 선을 여러 번 오가도 미국 1시간봉에서 한 번만 울린다', async (t) => {
+  const open = ymd(2026, 12, 22) * DAY_S + 14.5 * HOUR,
+    go = clock(t, open + 5 * MIN),
+    s = store(),
+    a = new Alerts(s, world(() => 99) as never),
+    US = 'US:PLTR';
+  put(s, { symbol: US, repeat: 'bar' });
+  for (let i = 0; i <= 100; i++) {
+    go(open + 5 * MIN + i * 30);
+    await a.quote(q(Math.floor(i / 20) % 2 ? 101 : 99, 'open', US)); // 10분마다 오간다: 14:35~15:25
+  }
+  assert.equal(a.log().length, 1);
+  a.stop();
 });

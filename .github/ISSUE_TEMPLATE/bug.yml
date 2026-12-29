@@ -1,0 +1,21 @@
+name: 버그
+description: 틀리게 보이거나 되지 않는 것
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇이 잘못되나요
+      description: 어떻게 하면 되풀이되는지, 무엇을 기대했는지 적어 주세요. 개인 정보와 공개하고 싶지 않은 그림은 빼 주세요.
+    validations: { required: true }
+  - type: input
+    id: symbol
+    attributes: { label: 종목과 봉 간격, placeholder: 'AAPL, 1시간봉' }
+  - type: input
+    id: version
+    attributes: { label: Fibo 버전, placeholder: '0.2.3' }
+    validations: { required: true }
+  - type: dropdown
+    id: os
+    attributes: { label: 운영체제, options: [Windows, macOS, Linux, 휴대폰] }
+    validations: { required: true }

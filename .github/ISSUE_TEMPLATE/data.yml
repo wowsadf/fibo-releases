@@ -1,0 +1,16 @@
+name: 틀린 시세나 휴장일
+description: 봉의 값, 빠진 날, 거래 시간이 실제와 다를 때
+labels: [data]
+body:
+  - type: input
+    id: symbol
+    attributes: { label: 종목과 봉 간격 }
+    validations: { required: true }
+  - type: textarea
+    id: values
+    attributes: { label: 날짜, 화면의 값, 맞는 값 }
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes: { label: 맞는 값의 출처 }
+    validations: { required: true }

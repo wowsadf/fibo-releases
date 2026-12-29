@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       mac:
-        # GitHub sometimes has no free Apple silicon Mac. Intel Macs wait in a different queue
+        # GitHub sometimes has no free Mac for macos-latest. Both choices are Apple silicon
         description: Mac to test on
         type: choice
         default: macos-latest
-        options: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
+        options: [macos-latest, macos-15]
 permissions:
   contents: read
 concurrency:

@@ -4,7 +4,9 @@
 
 - Fibo is now open source under the MIT license.
 - Korean and Japanese stocks: old points drawn on minute and hourly charts are now placed using TradingView's own bar boundaries, including Korea's closing auction, Japan's lunch break and past changes in trading hours. Points that can't be confirmed are still kept rather than guessed.
+- Commodities, futures and major indices can now be found by their English names, such as `gold`, `natural gas` or `nikkei`.
 - Fixed Korean daily bars that arrived with a tiny fraction of the real volume.
+- Fixed the percentage of a compared symbol, which could keep an old value if new quotes arrived while the chart was moving.
 - Fixed the Fisher Transform, which differed from the standard definition near its extremes.
 
 ## 0.2.2

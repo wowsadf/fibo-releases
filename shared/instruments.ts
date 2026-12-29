@@ -19,13 +19,13 @@ const T: [Kind, CalId, string][] = [
   [
     '지수',
     'us',
-    `IDX:SPX|S&P 500|^GSPC|2|SP:SPX CBOE:SPX TVC:SPX|에스앤피 스탠더드앤드푸어스 미국
-IDX:NDX|나스닥 100|^NDX|2|NASDAQ:NDX TVC:NDX|미국
-IDX:IXIC|나스닥 종합|^IXIC|2|NASDAQ:IXIC TVC:IXIC|미국
-IDX:DJI|다우존스 30|^DJI|2|DJ:DJI TVC:DJI|미국 다우
-IDX:RUT|러셀 2000|^RUT|2|TVC:RUT CBOEFTSE:RUT|미국 소형주
+    `IDX:SPX|S&P 500|^GSPC|2|SP:SPX CBOE:SPX TVC:SPX|에스앤피 스탠더드앤드푸어스 미국 SP500 S&P500
+IDX:NDX|나스닥 100|^NDX|2|NASDAQ:NDX TVC:NDX|미국 Nasdaq100
+IDX:IXIC|나스닥 종합|^IXIC|2|NASDAQ:IXIC TVC:IXIC|미국 Nasdaq NasdaqComposite
+IDX:DJI|다우존스 30|^DJI|2|DJ:DJI TVC:DJI|미국 다우 Dow DowJones
+IDX:RUT|러셀 2000|^RUT|2|TVC:RUT CBOEFTSE:RUT|미국 소형주 Russell2000 Russell
 IDX:VIX|VIX 변동성지수|^VIX|2|CBOE:VIX TVC:VIX|공포지수 빅스|vix
-IDX:SOX|필라델피아 반도체|^SOX|2|NASDAQ:SOX|미국 반도체지수
+IDX:SOX|필라델피아 반도체|^SOX|2|NASDAQ:SOX|미국 반도체지수 Semiconductor
 IDX:OEX|S&P 100|^OEX|2|SP:OEX CBOE:OEX|
 IDX:MID|S&P 400 중형주|^MID|2|SP:MID|
 IDX:SP600|S&P 600 소형주|^SP600|2|SP:SML|
@@ -47,22 +47,22 @@ IDX:SPGSCI|S&P GSCI 원자재|^SPGSCI|2|SP:SPGSCI|원자재지수`,
   [
     '지수',
     'kr',
-    `IDX:KOSPI|코스피|^KS11|2|KRX:KOSPI TVC:KOSPI|한국 종합주가지수
-IDX:KOSDAQ|코스닥|^KQ11|2|KRX:KOSDAQ|한국
+    `IDX:KOSPI|코스피|^KS11|2|KRX:KOSPI TVC:KOSPI|한국 종합주가지수 Kospi
+IDX:KOSDAQ|코스닥|^KQ11|2|KRX:KOSDAQ|한국 Kosdaq
 IDX:KOSPI200|코스피 200|naver:KPI200|2|KRX:KOSPI200 KRX:KS200|한국
 FUT:K200|코스피 200 선물|naver:FUT|2|KRX:K2I1!|한국 지수선물`,
   ],
   [
     '지수',
     'eu',
-    `IDX:NI225|니케이 225|^N225|2|TVC:NI225 INDEX:NKY OSE:NI225|일본 닛케이|jp
-IDX:TOPIX|토픽스|naver:.TOPX|2|TSE:TOPIX|일본 도쿄|jp
-IDX:HSI|항셍|^HSI|2|HSI:HSI TVC:HSI|홍콩|hk
+    `IDX:NI225|니케이 225|^N225|2|TVC:NI225 INDEX:NKY OSE:NI225|일본 닛케이 Nikkei Nikkei225|jp
+IDX:TOPIX|토픽스|naver:.TOPX|2|TSE:TOPIX|일본 도쿄 Topix|jp
+IDX:HSI|항셍|^HSI|2|HSI:HSI TVC:HSI|홍콩 HangSeng|hk
 IDX:HSCEI|항셍 중국기업(H지수)|^HSCE|2|HSI:HSCEI|홍콩 에이치지수|hk
-IDX:SHCOMP|상하이 종합|000001.SS|2|SSE:000001 TVC:SHCOMP|중국 상해종합|cn
+IDX:SHCOMP|상하이 종합|000001.SS|2|SSE:000001 TVC:SHCOMP|중국 상해종합 Shanghai ShanghaiComposite|cn
 IDX:SZCOMP|선전 성분|399001.SZ|2|SZSE:399001|중국 심천|cn
 IDX:CSI300|CSI 300|naver:.CSI300|2|SSE:000300 SZSE:399300|중국|cn
-IDX:TAIEX|대만 가권|^TWII|2|TWSE:TAIEX TVC:TWII|자취안|tw
+IDX:TAIEX|대만 가권|^TWII|2|TWSE:TAIEX TVC:TWII|자취안 Taiwan|tw
 IDX:SENSEX|인도 센섹스|^BSESN|2|BSE:SENSEX|뭄바이|in
 IDX:NIFTY|인도 니프티 50|^NSEI|2|NSE:NIFTY|인도|in
 IDX:BANKNIFTY|인도 니프티 은행|^NSEBANK|2|NSE:BANKNIFTY|인도|in
@@ -75,7 +75,7 @@ IDX:NZ50|뉴질랜드 NZ50|^NZ50|2|NZX:NZ50G|뉴질랜드|nz
 IDX:UKX|영국 FTSE 100|^FTSE|2|TVC:UKX FTSE:UKX|런던 풋시|gb
 IDX:DAX|독일 DAX|^GDAXI|2|XETR:DAX TVC:DEU40|닥스|de
 IDX:CAC40|프랑스 CAC 40|^FCHI|2|EURONEXT:PX1 TVC:CAC40|파리|eu
-IDX:SX5E|유로스톡스 50|^STOXX50E|2|TVC:SX5E STOXX:SX5E|유럽|eu
+IDX:SX5E|유로스톡스 50|^STOXX50E|2|TVC:SX5E STOXX:SX5E|유럽 EuroStoxx50 EuroStoxx|eu
 IDX:SXXP|스톡스 유럽 600|^STOXX|2|STOXX:SXXP TVC:SXXP|유럽|eu
 IDX:IBEX|스페인 IBEX 35|^IBEX|2|BME:IBC TVC:IBEX35|마드리드|eu
 IDX:FTSEMIB|이탈리아 FTSE MIB|FTSEMIB.MI|2|INDEX:FTSEMIB MIL:FTSEMIB|밀라노|it
@@ -109,36 +109,36 @@ IDX:JP30Y|일본 30년물 금리|jgb:30Y|3|TVC:JP30Y|국채|data`,
   [
     '원자재',
     'fut',
-    `FUT:GC|금 선물|GC=F|2|COMEX:GC1!|골드 XAUUSD 금값
-FUT:SI|은 선물|SI=F|3|COMEX:SI1!|실버 XAGUSD 은값
-FUT:HG|구리 선물|HG=F|4|COMEX:HG1!|동 전기동
-FUT:PL|백금 선물|PL=F|2|NYMEX:PL1!|플래티넘
-FUT:PA|팔라듐 선물|PA=F|2|NYMEX:PA1!|
-FUT:ALI|알루미늄 선물|ALI=F|2|COMEX:ALI1!|
-FUT:TIO|철광석 선물|TIO=F|2|COMEX:TIO1!|아이언오어
-FUT:HRC|열연강판 선물|HRC=F|2|COMEX:HRC1!|철강
-FUT:CL|WTI 원유 선물|CL=F|2|NYMEX:CL1!|유가 기름 서부텍사스 USOIL
-FUT:BZ|브렌트유 선물|BZ=F|2|NYMEX:BZ1!|유가 기름 UKOIL
-FUT:NG|천연가스 선물|NG=F|3|NYMEX:NG1!|헨리허브
-FUT:RB|휘발유 선물|RB=F|4|NYMEX:RB1!|가솔린
-FUT:HO|난방유 선물|HO=F|4|NYMEX:HO1!|경유 디젤
-FUT:ZC|옥수수 선물|ZC=F|2|CBOT:ZC1!|콘 곡물|grain
-FUT:ZS|대두 선물|ZS=F|2|CBOT:ZS1!|콩 곡물|grain
-FUT:ZW|밀 선물|ZW=F|2|CBOT:ZW1!|소맥 곡물|grain
-FUT:KE|경질밀 선물|KE=F|2|CBOT:KE1!|소맥 곡물|grain
-FUT:ZL|대두유 선물|ZL=F|2|CBOT:ZL1!|콩기름|grain
-FUT:ZM|대두박 선물|ZM=F|2|CBOT:ZM1!|사료|grain
-FUT:ZO|귀리 선물|ZO=F|2|CBOT:ZO1!|곡물|grain
-FUT:ZR|쌀 선물|ZR=F|3|CBOT:ZR1!|곡물|grain
-FUT:KC|커피 선물|KC=F|2|ICEUS:KC1!|아라비카|coffee
-FUT:CC|코코아 선물|CC=F|2|ICEUS:CC1!|카카오 초콜릿|coffee
-FUT:SB|설탕 선물|SB=F|2|ICEUS:SB1!|원당|sugar
-FUT:CT|면화 선물|CT=F|2|ICEUS:CT1!|목화|cotton
-FUT:OJ|오렌지주스 선물|OJ=F|2|ICEUS:OJ1!|농축|juice
-FUT:LBR|목재 선물|LBR=F|2|CME:LBR1!|럼버 나무|lumber
-FUT:LE|생우 선물|LE=F|3|CME:LE1!|소 축산|meat
-FUT:GF|비육우 선물|GF=F|3|CME:GF1!|소 축산|meat
-FUT:HE|돈육 선물|HE=F|3|CME:HE1!|돼지 축산|meat`,
+    `FUT:GC|금 선물|GC=F|2|COMEX:GC1!|골드 XAUUSD 금값 Gold
+FUT:SI|은 선물|SI=F|3|COMEX:SI1!|실버 XAGUSD 은값 Silver
+FUT:HG|구리 선물|HG=F|4|COMEX:HG1!|동 전기동 Copper
+FUT:PL|백금 선물|PL=F|2|NYMEX:PL1!|플래티넘 Platinum
+FUT:PA|팔라듐 선물|PA=F|2|NYMEX:PA1!|Palladium
+FUT:ALI|알루미늄 선물|ALI=F|2|COMEX:ALI1!|Aluminum Aluminium
+FUT:TIO|철광석 선물|TIO=F|2|COMEX:TIO1!|아이언오어 IronOre
+FUT:HRC|열연강판 선물|HRC=F|2|COMEX:HRC1!|철강 Steel HotRolledCoil
+FUT:CL|WTI 원유 선물|CL=F|2|NYMEX:CL1!|유가 기름 서부텍사스 USOIL Oil Crude CrudeOil
+FUT:BZ|브렌트유 선물|BZ=F|2|NYMEX:BZ1!|유가 기름 UKOIL Brent BrentOil BrentCrude
+FUT:NG|천연가스 선물|NG=F|3|NYMEX:NG1!|헨리허브 NaturalGas NatGas HenryHub
+FUT:RB|휘발유 선물|RB=F|4|NYMEX:RB1!|가솔린 Gasoline RBOB
+FUT:HO|난방유 선물|HO=F|4|NYMEX:HO1!|경유 디젤 HeatingOil Diesel
+FUT:ZC|옥수수 선물|ZC=F|2|CBOT:ZC1!|콘 곡물 Corn|grain
+FUT:ZS|대두 선물|ZS=F|2|CBOT:ZS1!|콩 곡물 Soybean Soybeans|grain
+FUT:ZW|밀 선물|ZW=F|2|CBOT:ZW1!|소맥 곡물 Wheat|grain
+FUT:KE|경질밀 선물|KE=F|2|CBOT:KE1!|소맥 곡물 KansasWheat HardRedWheat|grain
+FUT:ZL|대두유 선물|ZL=F|2|CBOT:ZL1!|콩기름 SoybeanOil|grain
+FUT:ZM|대두박 선물|ZM=F|2|CBOT:ZM1!|사료 SoybeanMeal|grain
+FUT:ZO|귀리 선물|ZO=F|2|CBOT:ZO1!|곡물 Oats|grain
+FUT:ZR|쌀 선물|ZR=F|3|CBOT:ZR1!|곡물 Rice RoughRice|grain
+FUT:KC|커피 선물|KC=F|2|ICEUS:KC1!|아라비카 Coffee|coffee
+FUT:CC|코코아 선물|CC=F|2|ICEUS:CC1!|카카오 초콜릿 Cocoa|coffee
+FUT:SB|설탕 선물|SB=F|2|ICEUS:SB1!|원당 Sugar|sugar
+FUT:CT|면화 선물|CT=F|2|ICEUS:CT1!|목화 Cotton|cotton
+FUT:OJ|오렌지주스 선물|OJ=F|2|ICEUS:OJ1!|농축 OrangeJuice|juice
+FUT:LBR|목재 선물|LBR=F|2|CME:LBR1!|럼버 나무 Lumber|lumber
+FUT:LE|생우 선물|LE=F|3|CME:LE1!|소 축산 LiveCattle Cattle|meat
+FUT:GF|비육우 선물|GF=F|3|CME:GF1!|소 축산 FeederCattle|meat
+FUT:HE|돈육 선물|HE=F|3|CME:HE1!|돼지 축산 LeanHogs Hogs|meat`,
   ],
   [
     '선물',
@@ -150,23 +150,23 @@ FUT:RTY|러셀 2000 선물|RTY=F|2|CME_MINI:RTY1!|미국 지수선물
 FUT:NKD|니케이 225 선물(달러)|NKD=F|0|CME:NKD1!|일본 지수선물
 FUT:MES|마이크로 S&P 500 선물|MES=F|2|CME_MINI:MES1!|
 FUT:MNQ|마이크로 나스닥 100 선물|MNQ=F|2|CME_MINI:MNQ1!|
-FUT:MGC|마이크로 금 선물|MGC=F|2|COMEX_MINI:MGC1!|
-FUT:SIL|마이크로 은 선물|SIL=F|3|COMEX_MINI:SIL1!|
-FUT:BTC|비트코인 선물(CME)|BTC=F|0|CME:BTC1!|
-FUT:ETH|이더리움 선물(CME)|ETH=F|2|CME:ETH1!|
+FUT:MGC|마이크로 금 선물|MGC=F|2|COMEX_MINI:MGC1!|MicroGold
+FUT:SIL|마이크로 은 선물|SIL=F|3|COMEX_MINI:SIL1!|MicroSilver
+FUT:BTC|비트코인 선물(CME)|BTC=F|0|CME:BTC1!|BitcoinFutures
+FUT:ETH|이더리움 선물(CME)|ETH=F|2|CME:ETH1!|EthereumFutures
 FUT:ZT|미국 2년 국채 선물|ZT=F|4|CBOT:ZT1!|채권
 FUT:ZF|미국 5년 국채 선물|ZF=F|4|CBOT:ZF1!|채권
 FUT:ZN|미국 10년 국채 선물|ZN=F|4|CBOT:ZN1!|채권
 FUT:ZB|미국 30년 국채 선물|ZB=F|4|CBOT:ZB1!|채권
 FUT:UB|미국 초장기 국채 선물|UB=F|4|CBOT:UB1!|채권
-FUT:6E|유로 선물|6E=F|5|CME:6E1!|통화
-FUT:6J|엔 선물|6J=F|7|CME:6J1!|통화
-FUT:6B|파운드 선물|6B=F|4|CME:6B1!|통화
+FUT:6E|유로 선물|6E=F|5|CME:6E1!|통화 EuroFutures
+FUT:6J|엔 선물|6J=F|7|CME:6J1!|통화 YenFutures
+FUT:6B|파운드 선물|6B=F|4|CME:6B1!|통화 PoundFutures
 FUT:6A|호주 달러 선물|6A=F|4|CME:6A1!|통화
 FUT:6C|캐나다 달러 선물|6C=F|4|CME:6C1!|통화
 FUT:6S|스위스 프랑 선물|6S=F|4|CME:6S1!|통화`,
   ],
-  ['환율', 'fut', `IDX:DXY|달러 지수|DX-Y.NYB|3|TVC:DXY ICEUS:DXY CAPITALCOM:DXY|달러인덱스`],
+  ['환율', 'fut', `IDX:DXY|달러 지수|DX-Y.NYB|3|TVC:DXY ICEUS:DXY CAPITALCOM:DXY|달러인덱스 DollarIndex`],
 ];
 export const CURRENCY: Record<string, string> = {
   USD: '달러',

@@ -212,7 +212,7 @@ function Legend({ cell, many }: { cell: Cell; many: boolean }) {
       )}
       {c.compare.map((id, k) => {
         const o = ch?.compare.find((x) => x.symbol === id),
-          base = o && s ? ch!.baseOf(o.values) : NaN,
+          base = o && s ? ch!.shownBase(o.values) : NaN,
           v = o ? o.values[i] : NaN;
         return (
           <div class="ind" key={id}>

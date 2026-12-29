@@ -83,6 +83,24 @@ await suite(8900, [
         assert.ok(r.line !== null && Math.abs(r.line - r.axis) < 2, `선 ${r.line}, 눈금 ${r.axis}`);
       }
       assert.ok(froms.size >= 4, '기준 봉이 바뀌는 경우를 시험함');
+      // 다음 화면이 그려지기 전에 글자만 다른 기준으로 쓰였다가 돌아와도, 틀린 숫자가 남지 않는다
+      await ev(p, async () => {
+        const a = fibo.active.value,
+          c = a.chart,
+          was = c.right,
+          raf = window.requestAnimationFrame;
+        window.requestAnimationFrame = () => 1;
+        c.right = was - 37;
+        a.rev.value++;
+        await new Promise((r) => setTimeout(r, 60));
+        c.right = was;
+        window.requestAnimationFrame = raf;
+        c.raf = 0;
+        c.mark(7);
+      });
+      await wait(350);
+      const back = await read(p);
+      assert.ok(Math.abs(back.legend - back.want) < 0.006, `돌아온 뒤 왼쪽 위 ${back.legend}, 맞는 값 ${back.want}`);
       assert.deepEqual(p.errors, []);
     },
   ],

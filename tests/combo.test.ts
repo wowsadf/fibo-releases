@@ -163,7 +163,7 @@ test('받을 수 없는 종목이 식에 있으면 그 종목만 바꿔 권한�
 test('USD/KRW, BTC/USDT, BRK/B는 나눗셈이 아니라 원래 한 종목이다', async () => {
   process.env.FIBO_OFFLINE = '1';
   const { Directory } = await import('../server/directory.ts'),
-    us = ['WTI', 'BRK.B', 'BRK.A', 'B', 'PLTR', 'QQQ'].map((c) => ({
+    us = ['WTI', 'BRK.B', 'BRK.A', 'B', 'PLTR', 'QQQ', 'GOLD', 'CORN', 'DOW'].map((c) => ({
       id: `US:${c}`,
       code: c,
       name: c,
@@ -188,6 +188,26 @@ test('USD/KRW, BTC/USDT, BRK/B는 나눗셈이 아니라 원래 한 종목이다
   assert.equal(top('브렌트 - WTI'), 'FUT:BZ-FUT:CL');
   assert.equal(top('WTI'), 'FUT:CL', '코드가 WTI인 작은 회사보다 원유가 먼저');
   assert.equal(top('IDX:KOSPI/FX:USDKRW'), 'IDX:KOSPI/FX:USDKRW');
+  // 영어 이름. 이름이 같은 회사(GOLD, DOW)보다 원자재와 지수가 먼저다
+  for (const [q, id] of Object.entries({
+    gold: 'FUT:GC',
+    Silver: 'FUT:SI',
+    copper: 'FUT:HG',
+    'natural gas': 'FUT:NG',
+    oil: 'FUT:CL',
+    brent: 'FUT:BZ',
+    corn: 'FUT:ZC',
+    'orange juice': 'FUT:OJ',
+    nikkei: 'IDX:NI225',
+    'dow jones': 'IDX:DJI',
+    'dollar index': 'IDX:DXY',
+  }))
+    // prettier-ignore
+    assert.equal(top(q), id, q);
+  assert.equal(top('gold/silver'), 'FUT:GC/FUT:SI');
+  assert.equal(top('Brent - WTI'), 'FUT:BZ-FUT:CL');
+  assert.equal(top('US:GOLD'), 'US:GOLD', '거래소를 적으면 그 회사다');
+  assert.ok(d.search('gold').some((e) => e.id === 'US:GOLD'));
   assert.ok(d.search('김치').some((e) => e.id === 'UPBIT:BTCKRW/BINANCE:BTCUSDT/FX:USDKRW'));
 });
 test('비교선은 내 봉이 닫힌 뒤의 값을 미리 보여 주지 않는다', () => {

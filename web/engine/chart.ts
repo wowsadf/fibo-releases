@@ -595,6 +595,12 @@ export class Chart {
     return NaN;
   }
 
+  /** 왼쪽 위 글자가 쓰는 기준값. 글자가 어느 봉을 기준으로 쓰였는지 적어 두어, 그릴 때 다르면 다시 쓰게 한다 */
+  shownBase(v: ArrayLike<number>) {
+    this.told = this.zero;
+    return this.baseOf(v);
+  }
+
   // ── 보기 ──
   home() {
     this.right = this.last + Math.max(4, Math.min(24, (this.plotW * 0.1) / this.space));

@@ -4,17 +4,24 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        # GitHub sometimes has no free Apple silicon Mac. Intel Macs wait in a different queue
+        description: Mac to test on
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.mac }}
   cancel-in-progress: true
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, "${{ inputs.mac || 'macos-latest' }}"]
         node: [24]
         include:
           - { os: ubuntu-latest, node: 26 }
@@ -36,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, "${{ inputs.mac || 'macos-latest' }}"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
